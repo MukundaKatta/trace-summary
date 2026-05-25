@@ -1,0 +1,2 @@
+[console_scripts]
+trace-summary = trace_summary.__main__:main

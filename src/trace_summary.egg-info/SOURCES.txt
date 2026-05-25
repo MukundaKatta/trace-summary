@@ -1,0 +1,13 @@
+LICENSE
+README.md
+pyproject.toml
+src/trace_summary/__init__.py
+src/trace_summary/__main__.py
+src/trace_summary/core.py
+src/trace_summary/py.typed
+src/trace_summary.egg-info/PKG-INFO
+src/trace_summary.egg-info/SOURCES.txt
+src/trace_summary.egg-info/dependency_links.txt
+src/trace_summary.egg-info/entry_points.txt
+src/trace_summary.egg-info/top_level.txt
+tests/test_summary.py
