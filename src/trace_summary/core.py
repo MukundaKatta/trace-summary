@@ -12,6 +12,13 @@ class TraceSummaryError(Exception):
     """Raised on unrecoverable summary failures."""
 
 
+# ANSI escape codes used by ``TraceSummary.render(color=True)``.
+_RESET = "\033[0m"
+_BOLD = "\033[1m"
+_CYAN = "\033[36m"
+_RED = "\033[31m"
+
+
 # ---------------------------------------------------------------------------
 # I/O
 # ---------------------------------------------------------------------------
@@ -144,31 +151,58 @@ class TraceSummary:
         return self.total_tokens_in + self.total_tokens_out
 
     def render(self, *, color: bool = False) -> str:
-        """Return a human-readable multiline summary string."""
+        """Return a human-readable multiline summary string.
+
+        Args:
+            color: when ``True``, wrap labels and values in ANSI escape codes
+                so the report stands out in a terminal. The error count is
+                rendered in red when there are any errors. When ``False``
+                (the default) the output is plain text with no escape codes.
+
+        Returns:
+            A multiline string. Only rows with meaningful data are included:
+            cost/tokens/duration/lanes/etc. are omitted when empty.
+        """
+        # ANSI helpers. When color is disabled every wrapper is the identity
+        # function, so the plain-text output is byte-for-byte unchanged.
+        if color:
+            def label(text: str) -> str:
+                return f"{_BOLD}{_CYAN}{text}{_RESET}"
+
+            def red(text: str) -> str:
+                return f"{_RED}{text}{_RESET}"
+        else:
+            def label(text: str) -> str:
+                return text
+
+            def red(text: str) -> str:
+                return text
+
         lines: list[str] = []
-        lines.append(f"Events:        {self.event_count}")
-        lines.append(f"Errors:        {self.error_count}")
-        if self.total_cost_usd > 0:
-            lines.append(f"Cost:          ${self.total_cost_usd:.4f}")
+        lines.append(f"{label('Events:')}        {self.event_count}")
+        err = str(self.error_count)
+        lines.append(f"{label('Errors:')}        {red(err) if self.error_count else err}")
+        if self.total_cost_usd != 0:
+            lines.append(f"{label('Cost:')}          ${self.total_cost_usd:.4f}")
         if self.total_tokens > 0:
             lines.append(
-                f"Tokens:        {self.total_tokens:,}"
+                f"{label('Tokens:')}        {self.total_tokens:,}"
                 f" (in={self.total_tokens_in:,} out={self.total_tokens_out:,})"
             )
         if self.duration_seconds is not None:
-            lines.append(f"Duration:      {self.duration_seconds:.1f}s")
+            lines.append(f"{label('Duration:')}      {self.duration_seconds:.1f}s")
         if self.lanes:
-            lines.append(f"Lanes:         {', '.join(sorted(self.lanes))}")
+            lines.append(f"{label('Lanes:')}         {', '.join(sorted(self.lanes))}")
         if self.kind_counts:
             kinds_str = ", ".join(
                 f"{k}={v}" for k, v in sorted(self.kind_counts.items(), key=lambda x: -x[1])
             )
-            lines.append(f"Event kinds:   {kinds_str}")
+            lines.append(f"{label('Event kinds:')}   {kinds_str}")
         if self.tool_counts:
             tools_str = ", ".join(
                 f"{k}×{v}" for k, v in sorted(self.tool_counts.items(), key=lambda x: -x[1])
             )
-            lines.append(f"Tool calls:    {tools_str}")
+            lines.append(f"{label('Tool calls:')}    {tools_str}")
         return "\n".join(lines)
 
     def __str__(self) -> str:
