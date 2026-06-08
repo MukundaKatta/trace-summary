@@ -61,6 +61,20 @@ The library auto-detects common field names used across different agent framewor
 trace-summary run.jsonl
 ```
 
+Equivalently, `python -m trace_summary run.jsonl`.
+
+Flags:
+
+| Flag | Effect |
+|------|--------|
+| `--color` | Force ANSI-colored output. |
+| `--no-color` | Disable colored output. |
+| `--version` | Print the version and exit. |
+
+When neither `--color` nor `--no-color` is given, color is enabled
+automatically only if stdout is a TTY, so piping to a file or another
+program stays plain text.
+
 ## API
 
 ### `summarize_file(path, *, tool_kinds=None) -> TraceSummary`
@@ -86,6 +100,18 @@ class TraceSummary:
     @property
     def total_tokens(self) -> int: ...
     def render(self, *, color=False) -> str: ...
+```
+
+`render(color=True)` wraps the labels in ANSI escape codes and shows a
+non-zero error count in red; `render(color=False)` (the default) returns
+plain text.
+
+## Development
+
+Tests use only the standard library — no third-party runner is required:
+
+```bash
+python -m unittest discover -s tests
 ```
 
 ## License
